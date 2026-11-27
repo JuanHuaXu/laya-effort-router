@@ -20,9 +20,16 @@ Pre-prefill thinking-level (`off` vs `medium`) router and transparent OpenAI-com
 
 ```bash
 pip install -e .
-# For blend mode (requires Laya):
+# For blend mode (requires Python >=3.10 and Laya):
 pip install -e ".[laya]"
 ```
+
+**What `pip` installs vs. what you bring separately:**
+- **Installed by `pip`**: the `laya-effort-router` package/CLI and its Python runtime (`numpy`, `torch`, `tokenizers`, plus `laya` and its Hugging Face dependencies with `.[laya]`).
+- **Installed/provided separately**:
+  1. Your upstream LLM inference engine (**Strata** or `llama.cpp` `llama-server`) running on `LAYA_ROUTER_UPSTREAM`.
+  2. The local **Qwen3.8-Flash-Next GGUF** file containing `per_layer_token_embd.weight` and its tokenizer directory (`vocab.json`, `merges.txt`).
+  3. Saved router artifact weights (`LAYA_ROUTER_BLEND_DIR` / `LAYA_ROUTER_PLE_DIR`), trained via `EffortRouter.fit(...)` or downloaded separately.
 
 ## Running the Proxy
 
