@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "laya-effort-router"
+version = "0.1.0"
+description = "Pre-prefill thinking-level router and transparent OpenAI proxy using Qwen3.8 PLE n-grams + frozen Laya mmBERT."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "numpy>=1.24",
+    "torch>=2.0",
+    "tokenizers>=0.15",
+]
+
+[project.optional-dependencies]
+laya = ["laya"]
+
+[project.scripts]
+laya-effort-router = "laya_effort_router.serve:main"
+
+[tool.setuptools.packages.find]
+include = ["laya_effort_router*"]

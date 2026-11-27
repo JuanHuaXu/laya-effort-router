@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+.env
+.env.*
+*.safetensors
+*.pt
+*.npz
+*.gguf
+.DS_Store

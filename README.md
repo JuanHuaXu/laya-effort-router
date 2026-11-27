@@ -1,0 +1,59 @@
+# laya-effort-router
+
+Pre-prefill thinking-level (`off` vs `medium`) router and transparent OpenAI-compatible proxy powered by **Qwen3.8 PLE n-gram embeddings** (read-only GGUF `mmap`, ~4–8 ms/prompt on CPU) and optional frozen **Laya** (`mmBERT`) hidden states (**0% GPU VRAM**, **0 / 2,717** Laya native retention loss).
+
+## Features
+
+- **Pre-prefill routing**: Decides `reasoning_effort` *before* prefill starts using read-only `mmap` lookups into Qwen3.8's `per_layer_token_embd.weight` (IQ4_NL GGUF) + optional frozen Laya encoder states.
+- **Two operating modes**:
+  - `blend` (default): 50/50 ensemble of Multi-Scale PLE MLP + 4-head Attention-Pooled PLE + Laya 768-D (~44–71 ms on CPU). Matches `always_medium` downstream accuracy on blind evals while cutting ~41–59% of completion tokens.
+  - `ple_only`: Multi-Scale PLE MLP alone (~1–8 ms on CPU, ~350 MB RAM, zero Laya forward pass, ~75% completion token savings).
+- **256K-context safe**: Handles OpenAI `messages` lists in O(1) time by routing on the active user turn (with short follow-up context), and pre-slices giant raw strings (head + tail) before tokenization.
+- **Transparent always-auto OpenAI proxy**: Point any OpenAI-compatible client at `http://<host>:<port>/v1`. Supports `GET /v1/models`, `POST /v1/chat/completions` (streaming SSE + non-streaming, chunked & gzip bodies, CORS), `POST /v1/route/effort`, and `POST /v1/decide`.
+
+## Installation
+
+```bash
+pip install -e .
+# For blend mode (requires Laya):
+pip install -e ".[laya]"
+```
+
+## Running the Proxy
+
+Configure paths via environment variables or CLI flags (no config files committed):
+
+```bash
+export LAYA_ROUTER_GGUF=/path/to/Qwen3.8-Flash-Next-00002-of-00004.gguf
+export LAYA_ROUTER_TOKENIZER_DIR=/path/to/tokenizer
+export LAYA_ROUTER_PLE_DIR=/path/to/h13a-ple-only-artifact
+export LAYA_ROUTER_BLEND_DIR=/path/to/h13d-router-artifact
+export LAYA_ROUTER_UPSTREAM=http://127.0.0.1:11434
+
+laya-effort-router --host 127.0.0.1 --port 11435 --mode blend --threads 16
+```
+
+### Endpoints
+
+| Method & Path | Description |
+| --- | --- |
+| `GET /health` | Status, mode, thresholds, and process RSS |
+| `GET /v1/models` | Pass-through to upstream OpenAI server |
+| `POST /v1/chat/completions` | Always-auto proxy: sets `reasoning_effort` to Laya's decision and streams from upstream |
+| `POST /v1/route/effort` | Sidecar decision API (`{"messages": [...]}` or `{"prompt": "..."}`) |
+| `POST /v1/decide` | General Laya `Agent.predict` API (available when `blend` mode loads Laya) |
+
+Every proxied response includes `X-Laya-Effort`, `X-Laya-Prob-Medium`, `X-Laya-Route-Ms`, and `X-Laya-Mode` headers.
+
+## Training Your Own Router Artifact
+
+```python
+from pathlib import Path
+import laya
+from laya_effort_router import EffortRouter, PLEExtractor
+
+agent = laya.load("multilingual", device="cpu")
+with PLEExtractor(Path("/path/to/model.gguf"), Path("/path/to/tokenizer")) as ple:
+    router = EffortRouter.fit(train_prompts, train_labels, ple, laya_agent=agent, mode="blend")
+    router.save(Path("./artifacts/blend-router"))
+```
