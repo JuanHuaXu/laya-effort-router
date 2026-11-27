@@ -33,6 +33,13 @@ pip install -e ".[laya]"
 
 ## Running the Proxy
 
+Download the pre-trained router artifacts from [Release `v0.1.0`](https://github.com/JuanHuaXu/laya-effort-router/releases/tag/v0.1.0):
+
+```bash
+gh release download v0.1.0 --repo JuanHuaXu/laya-effort-router --dir ./artifacts
+(cd ./artifacts && shasum -a 256 -c SHA256SUMS.txt && tar -xzf h13d-router-artifact.tar.gz && tar -xzf h13a-ple-only-artifact.tar.gz)
+```
+
 Configure paths via environment variables or CLI flags (no config files committed):
 
 ```bash
