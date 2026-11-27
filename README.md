@@ -2,6 +2,11 @@
 
 Pre-prefill thinking-level (`off` vs `medium`) router and transparent OpenAI-compatible proxy powered by **Qwen3.8 PLE n-gram embeddings** (read-only GGUF `mmap`, ~4–8 ms/prompt on CPU) and optional frozen **Laya** (`mmBERT`) hidden states (**0% GPU VRAM**, **0 / 2,717** Laya native retention loss).
 
+## Architecture & Inference Engines
+
+- **Upstream LLM Inference Engine**: Any OpenAI-compatible server exposing `/v1/chat/completions` and accepting `reasoning_effort` (`"off"` / `"medium"`). Built and verified with **Strata** serving **Qwen3.8-Flash-Next** (GGUF with an IQ4_NL `per_layer_token_embd.weight` PLE table), and compatible with `llama.cpp` (`llama-server`) or any other OpenAI-compatible backend that honors `reasoning_effort`.
+- **Router Runtime**: **PyTorch (CPU FP32)** for `convaiinnovations/laya` (`mmBERT` encoder) + pure NumPy / read-only `mmap` IQ4_NL lookups into the local GGUF PLE table, served via Python's stdlib `ThreadingHTTPServer` (**0 GB GPU VRAM**, no web-framework dependencies).
+
 ## Features
 
 - **Pre-prefill routing**: Decides `reasoning_effort` *before* prefill starts using read-only `mmap` lookups into Qwen3.8's `per_layer_token_embd.weight` (IQ4_NL GGUF) + optional frozen Laya encoder states.
